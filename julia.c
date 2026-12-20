@@ -22,14 +22,14 @@ typedef struct {
 } pixel;
 
 typedef struct {
-    pixel **pixels;
+    pixel *pixels;
     int size;
     int line_if_thread_by_col;
     int start_line;
     int start_col;
 } thread_struct;
 
-void write_image_ppm(pixel **pixels) {
+void write_image_ppm(pixel *pixels) {
     if (!pixels) {
         return;
     }
@@ -49,40 +49,40 @@ void write_image_ppm(pixel **pixels) {
     for (int line = 0; line < taille; ++line) {
         for (int col = 0; col < taille; ++col) {
             fprintf(fptr, "%d %d %d\n",
-                pixels[col][line].R,
-                pixels[col][line].G,
-                pixels[col][line].B);
+                pixels[line + (col * taille)].R,
+                pixels[line + (col * taille)].G,
+                pixels[line + (col * taille)].B);
         }
     }
 
     fclose(fptr); 
 }
 
-void col_to_line_matrix(pixel **pixels) {
-    if (!pixels) {
-        return;
-    }
-    pixel tmp;
+// void col_to_line_matrix(pixel **pixels) {
+//     if (!pixels) {
+//         return;
+//     }
+//     pixel tmp;
 
-    for (int line = 0; line < taille; ++line) {
-        for (int col = line + 1; col < taille; ++col) {
-            tmp = pixels[line][col];
-            pixels[line][col] = pixels[col][line];
-            pixels[col][line] = tmp;
-        }
-    }
-}
+//     for (int line = 0; line < taille; ++line) {
+//         for (int col = line + 1; col < taille; ++col) {
+//             tmp = pixels[line][col];
+//             pixels[line][col] = pixels[col][line];
+//             pixels[col][line] = tmp;
+//         }
+//     }
+// }
 
-pixel **julia_ite() {
-    pixel **pixels = malloc(sizeof(pixel *) * taille);
-    for (int i = 0 ; i < taille ; ++i) {
-        pixels[i] = malloc(sizeof(pixel) * taille);
-    }
+pixel *julia_ite() {
+    pixel *pixels = malloc(sizeof(pixel) * taille * taille);
+    int which_pixel = 0;
     for (int line = 0 ; line < taille ; ++line) {
         for (int col = 0 ; col < taille ; ++col) {
             int i = 1;
             double x = xmin + (double)col*(xmax-xmin)/taille;
             double y = ymax - (double)line*(ymax-ymin)/taille;
+
+            which_pixel = col + (line * taille);
 
             while ((i<=iterationmax) && ((x*x + y*y)<=4)) {
                 double temp = x*x - y*y + a;
@@ -92,13 +92,13 @@ pixel **julia_ite() {
                 ++i;   
             }
             if ((i>iterationmax) && ((x*x + y*y)<=4)) {
-                pixels[line][col].R = 0;
-                pixels[line][col].G = 0;
-                pixels[line][col].B = 0;
+                pixels[which_pixel].R = 0;
+                pixels[which_pixel].G = 0;
+                pixels[which_pixel].B = 0;
             } else {
-                pixels[line][col].R = (4*i)%256;
-                pixels[line][col].G = (2*i)%256;
-                pixels[line][col].B = (6*i)%256;
+                pixels[which_pixel].R = (4*i)%256;
+                pixels[which_pixel].G = (2*i)%256;
+                pixels[which_pixel].B = (6*i)%256;
             }
         }
     }
@@ -107,11 +107,14 @@ pixel **julia_ite() {
 
 void *thread_work_line(void *th_struct) {
     thread_struct *th_st = (thread_struct *) th_struct;
+    int which_pixel = 0;
     for (int line = 0 ; line < th_st->size ; ++line) {
         for (int col = 0 ; col < taille ; ++col) {
             int i = 1;
             double x = xmin + (double)col*(xmax-xmin)/taille;
             double y = ymax - (double)(line + th_st->start_line)*(ymax-ymin)/taille;
+
+            which_pixel = col + (line * taille);
 
             while ((i<=iterationmax) && ((x*x + y*y)<=4)) {
                 double temp = x*x - y*y + a;
@@ -121,13 +124,13 @@ void *thread_work_line(void *th_struct) {
                 ++i;   
             }
             if ((i>iterationmax) && ((x*x + y*y)<=4)) {
-                th_st->pixels[line][col].R = 0;
-                th_st->pixels[line][col].G = 0;
-                th_st->pixels[line][col].B = 0;
+                th_st->pixels[which_pixel].R = 0;
+                th_st->pixels[which_pixel].G = 0;
+                th_st->pixels[which_pixel].B = 0;
             } else {
-                th_st->pixels[line][col].R = (4*i)%256;
-                th_st->pixels[line][col].G = (2*i)%256;
-                th_st->pixels[line][col].B = (6*i)%256;
+                th_st->pixels[which_pixel].R = (4*i)%256;
+                th_st->pixels[which_pixel].G = (2*i)%256;
+                th_st->pixels[which_pixel].B = (6*i)%256;
             }   
         }
     }
@@ -171,12 +174,15 @@ void *thread_work_line(void *th_struct) {
 */
 void *thread_work_col(void *th_struct) {
     thread_struct *th_st = (thread_struct *) th_struct;
+    int which_pixel = 0;
 
     for (int line = 0 ; line < taille ; ++line) {
         for (int col = th_st->start_col ; col < th_st->start_col + th_st->size ; ++col) {
             int i = 1;
             double x = xmin + (double)col*(xmax-xmin)/taille;
             double y = ymax - (double)line*(ymax-ymin)/taille;
+
+            which_pixel = col + (line * taille);
 
             while ((i<=iterationmax) && ((x*x + y*y)<=4)) {
                 double temp = x*x - y*y + a;
@@ -186,13 +192,13 @@ void *thread_work_col(void *th_struct) {
                 ++i;   
             }
             if ((i>iterationmax) && ((x*x + y*y)<=4)) {
-                th_st->pixels[line][col].R = 0;
-                th_st->pixels[line][col].G = 0;
-                th_st->pixels[line][col].B = 0;
+                th_st->pixels[which_pixel].R = 0;
+                th_st->pixels[which_pixel].G = 0;
+                th_st->pixels[which_pixel].B = 0;
             } else {
-                th_st->pixels[line][col].R = (4*i)%256;
-                th_st->pixels[line][col].G = (2*i)%256;
-                th_st->pixels[line][col].B = (6*i)%256;
+                th_st->pixels[which_pixel].R = (4*i)%256;
+                th_st->pixels[which_pixel].G = (2*i)%256;
+                th_st->pixels[which_pixel].B = (6*i)%256;
             }
         }
     }
@@ -204,12 +210,15 @@ void *thread_work_col(void *th_struct) {
 // Work in progress. But it's obviously a very unefficient use of cache
 void *thread_work_block(void *th_struct) {
     thread_struct *th_st = (thread_struct *) th_struct;
+    int which_pixel = 0;
 
     for (int line = th_st->start_line ; line < th_st->start_line + th_st->size ; ++line) {
         for (int col = th_st->start_col ; col < th_st->start_col + th_st->size ; ++col) {
             int i = 1;
             double x = xmin + (double)col*(xmax-xmin)/taille;
             double y = ymax - (double)line*(ymax-ymin)/taille;
+
+            which_pixel = col + (line * taille);
 
             while ((i<=iterationmax) && ((x*x + y*y)<=4)) {
                 double temp = x*x - y*y + a;
@@ -219,13 +228,13 @@ void *thread_work_block(void *th_struct) {
                 ++i;   
             }
             if ((i>iterationmax) && ((x*x + y*y)<=4)) {
-                th_st->pixels[line][col].R = 0;
-                th_st->pixels[line][col].G = 0;
-                th_st->pixels[line][col].B = 0;
+                th_st->pixels[which_pixel].R = 0;
+                th_st->pixels[which_pixel].G = 0;
+                th_st->pixels[which_pixel].B = 0;
             } else {
-                th_st->pixels[line][col].R = (4*i)%256;
-                th_st->pixels[line][col].G = (2*i)%256;
-                th_st->pixels[line][col].B = (6*i)%256;
+                th_st->pixels[which_pixel].R = (4*i)%256;
+                th_st->pixels[which_pixel].G = (2*i)%256;
+                th_st->pixels[which_pixel].B = (6*i)%256;
             }
         }
     }
@@ -234,12 +243,13 @@ void *thread_work_block(void *th_struct) {
     pthread_exit(EXIT_SUCCESS);
 }
 
-pixel **julia_threaded(int nb_thread, void *(*fnct)(void *), int method) {
+pixel *julia_threaded(int nb_thread, void *(*fnct)(void *), int method) {
     int taille_par_thread = taille / nb_thread;
 
-    pixel **pixels = malloc(sizeof(pixel *) * taille);
-    for (int i = 0 ; i < taille ; ++i) {
-        pixels[i] = malloc(sizeof(pixel) * taille);
+    pixel *pixels = malloc(sizeof(pixel) * taille * taille);
+    if (!pixels) {
+        perror("Erreur allocation mémoire tableau 1d");
+        exit(EXIT_FAILURE);
     }
 
     pthread_t threads[nb_thread];
@@ -249,7 +259,7 @@ pixel **julia_threaded(int nb_thread, void *(*fnct)(void *), int method) {
     for (int i = 0 ; i < nb_thread ; ++i) {
         start = i * taille_par_thread;
         if (method == 1) { // by line
-            th_st[i].pixels = &(pixels[start]);
+            th_st[i].pixels = &(pixels[start * taille]);
         }
         if (method == 2) { // by col
             th_st[i].pixels = pixels;
@@ -293,7 +303,7 @@ pixel **julia_threaded(int nb_thread, void *(*fnct)(void *), int method) {
 
 int main(int argc, char *argv[]) {
     if (argc != 3) {
-        perror("usage : ./julia nb_thread method \nWhere method is : \n\t0 : Iterative \n\t1 : threaded by line\n\t2 : threaded by col\n\t3 : threaded by blocks");
+        perror("usage : ./julia nb_thread method \nWhere method is : \n\t0 : Iterative \n\t1 : threaded by line\n\t2 : threaded by col\n\t3 : threaded by blocks\n");
         exit(1);
     }
     int nb_thread = atoi(argv[1]);
@@ -302,7 +312,7 @@ int main(int argc, char *argv[]) {
         exit(1);
     }
 
-    pixel **pixels = NULL;
+    pixel *pixels = NULL;
     char texte[250];
     time_t t = time(NULL);
     struct tm tm = *localtime(&t);
@@ -350,9 +360,6 @@ int main(int argc, char *argv[]) {
 
         fprintf(fptr, "%s\n", texte);
 
-        for (int i = 0 ; i < taille ; ++i) {
-            free(pixels[i]);
-        }
         free(pixels);
     }    
 

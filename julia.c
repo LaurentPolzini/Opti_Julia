@@ -302,8 +302,8 @@ pixel *julia_threaded(int nb_thread, void *(*fnct)(void *), int method) {
 // }
 
 int main(int argc, char *argv[]) {
-    if (argc != 3) {
-        perror("usage : ./julia nb_thread method \nWhere method is : \n\t0 : Iterative \n\t1 : threaded by line\n\t2 : threaded by col\n\t3 : threaded by blocks\n");
+    if (argc != 4) {
+        perror("usage : ./julia nb_thread method save_image (w/n)\nWhere method is : \n\t0 : Iterative \n\t1 : threaded by line\n\t2 : threaded by col\n\t3 : threaded by blocks\n");
         exit(1);
     }
     int nb_thread = atoi(argv[1]);
@@ -344,7 +344,9 @@ int main(int argc, char *argv[]) {
         break;
     }
     if (pixels) {
-        write_image_ppm(pixels);
+        if (argv[3][0] == 'w') {
+            write_image_ppm(pixels);
+        }
         time_end = time(NULL);
         double tpsExec = difftime(time_end, time_start);
         printf("Temps exécution : %fs\n", tpsExec);

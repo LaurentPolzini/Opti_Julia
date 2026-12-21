@@ -3,6 +3,8 @@ import subprocess
 import re
 import matplotlib.pyplot as plt
 
+#fait par ia
+
 # Configuration
 PROGRAM = "./julia"
 

@@ -1,0 +1,18 @@
+Methode de decoupage par colonnes plus rapide tant que taille de l'image < 10000 avec nb_threads = 16.
+
+Calcul nombre de lignes et nombres colonnes par méthode : 
+
+Disons taille = 10000 et nb_threads = 16
+
+Methode par lignes (toutes les colonnes)
+    lignes : taille / nb_threads => 10000/16 = 625
+    colonnes : taille => 10000 
+
+Méthode par colonnes (une partie des colonnes de toutes les lignes)
+    lignes : taille = 10000
+    colonnes : taille / nb_threads = 625
+
+=> Donc 625 itérations de 10000 plus lent que 10000 itérations de 625, malgré les sauts dans le tableau des pixels
+
+Le tableau rentre peut etre entierement dans le cache avec 10k * 10k pixels. Des qu'on en rajoute, 
+le cache n'est plus assez grand. Aussi, le processeur doit faire des supers optimisations

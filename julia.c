@@ -4,13 +4,15 @@
 #include <pthread.h>
 #include <string.h>
 
-const int taille = 5000;
+const int taille = 10000;
+int size_by_thread = taille;
+int who_is_last_thread = 0; // in order to product the whole matrix (if taille % size_by_thread != 0 => few lines/col won't be treated)
 
 const int xmin = -1;
 const int xmax = 1;
 const int ymin = -1;
 const int ymax = 1;
-const int iterationmax = 100;
+const int iterationmax = 1000;
 
 const double a = -0.8;
 const double b = 0.156;
@@ -23,10 +25,7 @@ typedef struct {
 
 typedef struct {
     pixel *pixels;
-    int size;
-    int line_if_thread_by_col;
-    int start_line;
-    int start_col;
+    int start;
 } thread_struct;
 
 void write_image_ppm(pixel *pixels) {
@@ -57,21 +56,6 @@ void write_image_ppm(pixel *pixels) {
 
     fclose(fptr); 
 }
-
-// void col_to_line_matrix(pixel **pixels) {
-//     if (!pixels) {
-//         return;
-//     }
-//     pixel tmp;
-
-//     for (int line = 0; line < taille; ++line) {
-//         for (int col = line + 1; col < taille; ++col) {
-//             tmp = pixels[line][col];
-//             pixels[line][col] = pixels[col][line];
-//             pixels[col][line] = tmp;
-//         }
-//     }
-// }
 
 pixel *julia_ite() {
     pixel *pixels = malloc(sizeof(pixel) * taille * taille);
@@ -108,11 +92,13 @@ pixel *julia_ite() {
 void *thread_work_line(void *th_struct) {
     thread_struct *th_st = (thread_struct *) th_struct;
     int which_pixel = 0;
-    for (int line = 0 ; line < th_st->size ; ++line) {
+    char amIlast = th_st->start == who_is_last_thread ? 1 : 0;
+    int size = (!amIlast) ? size_by_thread : size_by_thread + (taille - (who_is_last_thread + size_by_thread));
+    for (int line = 0 ; line < size ; ++line) {
         for (int col = 0 ; col < taille ; ++col) {
             int i = 1;
             double x = xmin + (double)col*(xmax-xmin)/taille;
-            double y = ymax - (double)(line + th_st->start_line)*(ymax-ymin)/taille;
+            double y = ymax - (double)(line + th_st->start)*(ymax-ymin)/taille;
 
             which_pixel = col + (line * taille);
 
@@ -134,40 +120,8 @@ void *thread_work_line(void *th_struct) {
             }   
         }
     }
-    //return (void *) &(th_st->pixels);
     pthread_exit(EXIT_SUCCESS);
 }
-
-/*
-    Pour etre efficace (cache miss), inverser la matrice (pour que les colonnes soient traiter comme des lignes) puis reinverser
-*/
-// void *thread_work_col(void *th_struct) {
-//     thread_struct *th_st = (thread_struct *) th_struct;
-
-//     for (int col = 0 ; col < th_st->size ; ++col) {
-//         int i = 1;
-//         double x = xmin + (double)col*(xmax-xmin)/taille;
-//         double y = ymax - (double)th_st->line_if_thread_by_col*(ymax-ymin)/taille;
-
-//         while ((i<=iterationmax) && ((x*x + y*y)<=4)) {
-//             double temp = x*x - y*y + a;
-//             y = 2*x*y + b;
-//             x = temp;
-
-//             ++i;   
-//         }
-//         if ((i>iterationmax) && ((x*x + y*y)<=4)) {
-//             th_st->pixels[th_st->line_if_thread_by_col][col].R = 0;
-//             th_st->pixels[th_st->line_if_thread_by_col][col].G = 0;
-//             th_st->pixels[th_st->line_if_thread_by_col][col].B = 0;
-//         } else {
-//             th_st->pixels[th_st->line_if_thread_by_col][col].R = (4*i)%256;
-//             th_st->pixels[th_st->line_if_thread_by_col][col].G = (2*i)%256;
-//             th_st->pixels[th_st->line_if_thread_by_col][col].B = (6*i)%256;
-//         }
-//     }
-//     return (void *) &(th_st->pixels);
-// }
 
 /*
     Bon, diviser les colonnes pour les threads 
@@ -175,45 +129,11 @@ void *thread_work_line(void *th_struct) {
 void *thread_work_col(void *th_struct) {
     thread_struct *th_st = (thread_struct *) th_struct;
     int which_pixel = 0;
+    char amIlast = th_st->start == who_is_last_thread ? 1 : 0;
+    int size = (!amIlast) ? th_st->start + size_by_thread : th_st->start + size_by_thread + (taille - (who_is_last_thread + size_by_thread));
 
     for (int line = 0 ; line < taille ; ++line) {
-        for (int col = th_st->start_col ; col < th_st->start_col + th_st->size ; ++col) {
-            int i = 1;
-            double x = xmin + (double)col*(xmax-xmin)/taille;
-            double y = ymax - (double)line*(ymax-ymin)/taille;
-
-            which_pixel = col + (line * taille);
-
-            while ((i<=iterationmax) && ((x*x + y*y)<=4)) {
-                double temp = x*x - y*y + a;
-                y = 2*x*y + b;
-                x = temp;
-
-                ++i;   
-            }
-            if ((i>iterationmax) && ((x*x + y*y)<=4)) {
-                th_st->pixels[which_pixel].R = 0;
-                th_st->pixels[which_pixel].G = 0;
-                th_st->pixels[which_pixel].B = 0;
-            } else {
-                th_st->pixels[which_pixel].R = (4*i)%256;
-                th_st->pixels[which_pixel].G = (2*i)%256;
-                th_st->pixels[which_pixel].B = (6*i)%256;
-            }
-        }
-    }
-
-    //return (void *) &(th_st->pixels);
-    pthread_exit(EXIT_SUCCESS);
-}
-
-// Work in progress. But it's obviously a very unefficient use of cache
-void *thread_work_block(void *th_struct) {
-    thread_struct *th_st = (thread_struct *) th_struct;
-    int which_pixel = 0;
-
-    for (int line = th_st->start_line ; line < th_st->start_line + th_st->size ; ++line) {
-        for (int col = th_st->start_col ; col < th_st->start_col + th_st->size ; ++col) {
+        for (int col = th_st->start ; col < size ; ++col) {
             int i = 1;
             double x = xmin + (double)col*(xmax-xmin)/taille;
             double y = ymax - (double)line*(ymax-ymin)/taille;
@@ -244,7 +164,8 @@ void *thread_work_block(void *th_struct) {
 }
 
 pixel *julia_threaded(int nb_thread, void *(*fnct)(void *), int method) {
-    int taille_par_thread = taille / nb_thread;
+    size_by_thread = taille / nb_thread;
+    who_is_last_thread = size_by_thread * (nb_thread - 1);
 
     pixel *pixels = malloc(sizeof(pixel) * taille * taille);
     if (!pixels) {
@@ -257,19 +178,14 @@ pixel *julia_threaded(int nb_thread, void *(*fnct)(void *), int method) {
     int start = 0;
 
     for (int i = 0 ; i < nb_thread ; ++i) {
-        start = i * taille_par_thread;
+        start = i * size_by_thread;
         if (method == 1) { // by line
             th_st[i].pixels = &(pixels[start * taille]);
         }
         if (method == 2) { // by col
             th_st[i].pixels = pixels;
         }
-        if (method == 3) { // by blocks
-            th_st[i].pixels = pixels; // TODO
-        }
-        th_st[i].size = taille_par_thread;
-        th_st[i].start_line = start;
-        th_st[i].start_col = start;
+        th_st[i].start = start;
         
         pthread_create(&(threads[i]), NULL, fnct, (void *) &(th_st[i]));
     }
@@ -279,31 +195,9 @@ pixel *julia_threaded(int nb_thread, void *(*fnct)(void *), int method) {
     return pixels;
 }
 
-// pixel **julia_threaded(int nb_thread, void *(*fnct)(void *)) {
-//     int taille_par_thread = taille / nb_thread;
-
-//     pixel **pixels = malloc(sizeof(pixel *) * taille);
-//     for (int i = 0 ; i < taille ; ++i) {
-//         pixels[i] = malloc(sizeof(pixel) * taille);
-//     }
-
-//     thread_struct th_st[nb_thread];
-
-//     for (int line = 0 ; line < taille ; ++line) {
-//         for (int i = 0 ; i < nb_thread ; ++i) {
-//             th_st[i].line_if_thread_by_col = line;
-//             th_st[i].pixels = &(pixels[i * taille_par_thread]);
-//             th_st[i].size = taille_par_thread;
-            
-//             fnct((void *) &th_st[i]);
-//         }
-//     }
-//     return pixels;
-// }
-
 int main(int argc, char *argv[]) {
     if (argc != 4) {
-        perror("usage : ./julia nb_thread method save_image (w/n)\nWhere method is : \n\t0 : Iterative \n\t1 : threaded by line\n\t2 : threaded by col\n\t3 : threaded by blocks\n");
+        perror("usage : ./julia nb_thread method save_image (w/n)\nWhere method is : \n\t0 : Iterative \n\t1 : threaded by line\n\t2 : threaded by col\n");
         exit(1);
     }
     int nb_thread = atoi(argv[1]);
@@ -336,10 +230,6 @@ int main(int argc, char *argv[]) {
         sprintf(&(texte[strlen(texte)]), "%d thread sur portion de colonnes entières ", nb_thread);
         pixels = julia_threaded(nb_thread, thread_work_col, 2);
         break;
-    case 3:
-        sprintf(&(texte[strlen(texte)]), "%d thread sur bloc (quart d'une image par exemple) ", nb_thread);
-        pixels = julia_threaded(nb_thread, thread_work_block, 3);
-        break;
     default:
         break;
     }
@@ -367,3 +257,49 @@ int main(int argc, char *argv[]) {
 
     return 0;
 }
+
+
+/*
+    Pour etre efficace (cache miss), inverser la matrice (pour que les colonnes soient traiter comme des lignes) puis reinverser
+*/
+// void col_to_line_matrix(pixel **pixels) {
+//     if (!pixels) {
+//         return;
+//     }
+//     pixel tmp;
+
+//     for (int line = 0; line < taille; ++line) {
+//         for (int col = line + 1; col < taille; ++col) {
+//             tmp = pixels[line][col];
+//             pixels[line][col] = pixels[col][line];
+//             pixels[col][line] = tmp;
+//         }
+//     }
+// }
+// void *thread_work_col(void *th_struct) {
+//     thread_struct *th_st = (thread_struct *) th_struct;
+
+//     for (int col = 0 ; col < size_by_thread ; ++col) {
+//         int i = 1;
+//         double x = xmin + (double)col*(xmax-xmin)/taille;
+//         double y = ymax - (double)th_st->line_if_thread_by_col*(ymax-ymin)/taille;
+
+//         while ((i<=iterationmax) && ((x*x + y*y)<=4)) {
+//             double temp = x*x - y*y + a;
+//             y = 2*x*y + b;
+//             x = temp;
+
+//             ++i;   
+//         }
+//         if ((i>iterationmax) && ((x*x + y*y)<=4)) {
+//             th_st->pixels[th_st->line_if_thread_by_col][col].R = 0;
+//             th_st->pixels[th_st->line_if_thread_by_col][col].G = 0;
+//             th_st->pixels[th_st->line_if_thread_by_col][col].B = 0;
+//         } else {
+//             th_st->pixels[th_st->line_if_thread_by_col][col].R = (4*i)%256;
+//             th_st->pixels[th_st->line_if_thread_by_col][col].G = (2*i)%256;
+//             th_st->pixels[th_st->line_if_thread_by_col][col].B = (6*i)%256;
+//         }
+//     }
+//     return (void *) &(th_st->pixels);
+// }

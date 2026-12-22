@@ -26,7 +26,7 @@ results = {
 def run_benchmark(method, nb_thread):
     """Exécute le programme C et récupère le temps d'exécution."""
 
-    command = [PROGRAM, str(nb_thread), str(method)]
+    command = [PROGRAM, str(nb_thread), str(method), "n"]
 
     print(f"  Threads : {nb_thread}", end=" -> ")
 

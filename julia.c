@@ -93,12 +93,12 @@ void *thread_work_line(void *th_struct) {
     thread_struct *th_st = (thread_struct *) th_struct;
     int which_pixel = 0;
     char amIlast = th_st->start == who_is_last_thread ? 1 : 0;
-    int size = (!amIlast) ? size_by_thread : size_by_thread + (taille - (who_is_last_thread + size_by_thread));
-    for (int line = 0 ; line < size ; ++line) {
+    int size = (!amIlast) ? th_st->start + size_by_thread : size_by_thread + (taille - (who_is_last_thread + size_by_thread));
+    for (int line = th_st->start ; line < size ; ++line) {
         for (int col = 0 ; col < taille ; ++col) {
             int i = 1;
             double x = xmin + (double)col*(xmax-xmin)/taille;
-            double y = ymax - (double)(line + th_st->start)*(ymax-ymin)/taille;
+            double y = ymax - (double)line*(ymax-ymin)/taille;
 
             which_pixel = line + (col * taille);
 
@@ -179,12 +179,13 @@ pixel *julia_threaded(int nb_thread, void *(*fnct)(void *), int method) {
 
     for (int i = 0 ; i < nb_thread ; ++i) {
         start = i * size_by_thread;
-        if (method == 1) { // by line
-            th_st[i].pixels = &(pixels[start * taille]);
-        }
-        if (method == 2) { // by col
-            th_st[i].pixels = pixels;
-        }
+        // if (method == 1) { // by line
+        //     th_st[i].pixels = &(pixels[start * taille]);
+        // }
+        // if (method == 2) { // by col
+        //     th_st[i].pixels = pixels;
+        // } Apres réalisation qu'en fait on produisait [col][ligne] et non l'inverse
+        th_st[i].pixels = pixels;
         th_st[i].start = start;
         
         pthread_create(&(threads[i]), NULL, fnct, (void *) &(th_st[i]));

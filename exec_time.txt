@@ -88,3 +88,5 @@ Méthode utilisée : 16 thread sur portion de lignes entières Temps exécution 
 2026-12-23 11:39:27 - 10000 * 10000 pixels - Méthode utilisée : 16 thread sur portion de colonnes entières Temps exécution : 31.000000s
 2026-12-23 11:40:11 - 10000 * 10000 pixels - Méthode utilisée : 16 thread sur portion de colonnes entières Temps exécution : 31.000000s
 2026-12-23 11:41:48 - 10000 * 10000 pixels - Méthode utilisée : 16 thread sur portion de colonnes entières Temps exécution : 32.000000s
+2026-12-23 11:52:35 - 10000 * 10000 pixels - Méthode utilisée : 16 thread sur portion de lignes entières Temps exécution : 33.000000s
+2026-12-23 11:53:35 - 10000 * 10000 pixels - Méthode utilisée : 16 thread sur portion de lignes entières Temps exécution : 34.000000s

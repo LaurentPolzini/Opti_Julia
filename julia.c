@@ -24,8 +24,8 @@ typedef struct {
 } pixel;
 
 typedef struct {
-    pixel *pixels;
-    int start;
+    pixel *pixels; // the whole matrix
+    int start; // where the thread begins
 } thread_struct;
 
 void write_image_ppm(pixel *pixels) {
@@ -66,7 +66,7 @@ pixel *julia_ite() {
             double x = xmin + (double)col*(xmax-xmin)/taille;
             double y = ymax - (double)line*(ymax-ymin)/taille;
 
-            which_pixel = line + (col * taille);
+            which_pixel = line + (col * taille); // pixels[col,line] = (0,0,0) in python
 
             while ((i<=iterationmax) && ((x*x + y*y)<=4)) {
                 double temp = x*x - y*y + a;
@@ -94,13 +94,23 @@ void *thread_work_line(void *th_struct) {
     int which_pixel = 0;
     char amIlast = th_st->start == who_is_last_thread ? 1 : 0;
     int size = (!amIlast) ? th_st->start + size_by_thread : size_by_thread + (taille - (who_is_last_thread + size_by_thread));
+    // size is the portion of pixels a thread will product
+    // if im the last thread and the matrix % nb_thread != 0 
+    // then in order to product the whole matrix
+    // i shall product the last few pixels not treated
+    // ie : thread 1 is 1 and thread 2 is 2 :
+    // [1] [1] [1]
+    // [2] [2] [2]
+    // [2] [2] [2]
+    // otherwise, without these operations for the last thread,
+    // last line won't be treated.
     for (int line = th_st->start ; line < size ; ++line) {
         for (int col = 0 ; col < taille ; ++col) {
             int i = 1;
             double x = xmin + (double)col*(xmax-xmin)/taille;
             double y = ymax - (double)line*(ymax-ymin)/taille;
 
-            which_pixel = line + (col * taille);
+            which_pixel = line + (col * taille); // pixels[col,line] = (0,0,0) in python
 
             while ((i<=iterationmax) && ((x*x + y*y)<=4)) {
                 double temp = x*x - y*y + a;
@@ -131,14 +141,24 @@ void *thread_work_col(void *th_struct) {
     int which_pixel = 0;
     char amIlast = th_st->start == who_is_last_thread ? 1 : 0;
     int size = (!amIlast) ? th_st->start + size_by_thread : th_st->start + size_by_thread + (taille - (who_is_last_thread + size_by_thread));
+    // size is the portion of pixels a thread will product
+    // if im the last thread and the matrix % nb_thread != 0 
+    // then in order to product the whole matrix
+    // i shall product the last few pixels not treated
+    // ie : thread 1 is 1 and thread 2 is 2 :
+    // [1] [2] [2]
+    // [1] [2] [2]
+    // [1] [2] [2]
+    // otherwise, without these operations for the last thread,
+    // last column won't be treated.
 
-    for (int line = 0 ; line < taille ; ++line) {
-        for (int col = th_st->start ; col < size ; ++col) {
+    for (int line = 0 ; line < taille ; ++line) { // every line
+        for (int col = th_st->start ; col < size ; ++col) { // portion of columns
             int i = 1;
             double x = xmin + (double)col*(xmax-xmin)/taille;
             double y = ymax - (double)line*(ymax-ymin)/taille;
 
-            which_pixel = line + (col * taille);
+            which_pixel = line + (col * taille); // pixels[col,line] = (0,0,0) in python
 
             while ((i<=iterationmax) && ((x*x + y*y)<=4)) {
                 double temp = x*x - y*y + a;
@@ -184,7 +204,7 @@ pixel *julia_threaded(int nb_thread, void *(*fnct)(void *), int method) {
         // }
         // if (method == 2) { // by col
         //     th_st[i].pixels = pixels;
-        // } Apres réalisation qu'en fait on produisait [col][ligne] et non l'inverse
+        // } Mise en commentaire apres réalisation qu'en fait on produisait [col][ligne] et non l'inverse
         th_st[i].pixels = pixels;
         th_st[i].start = start;
         
@@ -244,7 +264,7 @@ int main(int argc, char *argv[]) {
         sprintf(&(texte[strlen(texte)]), "Temps exécution : %fs", tpsExec);
         FILE *fptr;
     
-        fptr = fopen("exec_time.txt", "aw");
+        fptr = fopen("exec_time.txt", "aw"); // logs
 
         if (fptr == NULL) {
             perror("Erreur lors de l'ouverture du fichier");

@@ -82,3 +82,9 @@ Méthode utilisée : 16 thread sur portion de lignes entières Temps exécution 
 2026-12-21 19:52:06 - 5000 * 5000 pixels - Méthode utilisée : 16 thread sur portion de lignes entières Temps exécution : 8.000000s
 2026-12-21 23:30:48 - 5000 * 5000 pixels - Méthode utilisée : 16 thread sur portion de lignes entières Temps exécution : 7.000000s
 2026-12-21 23:31:15 - 5000 * 5000 pixels - Méthode utilisée : 16 thread sur portion de lignes entières Temps exécution : 7.000000s
+2026-12-23 11:25:36 - 10000 * 10000 pixels - Méthode utilisée : 16 thread sur portion de colonnes entières Temps exécution : 31.000000s
+2026-12-23 11:35:53 - 10000 * 10000 pixels - Méthode utilisée : itératif Temps exécution : 91.000000s
+2026-12-23 11:38:05 - 10000 * 10000 pixels - Méthode utilisée : 16 thread sur portion de colonnes entières Temps exécution : 31.000000s
+2026-12-23 11:39:27 - 10000 * 10000 pixels - Méthode utilisée : 16 thread sur portion de colonnes entières Temps exécution : 31.000000s
+2026-12-23 11:40:11 - 10000 * 10000 pixels - Méthode utilisée : 16 thread sur portion de colonnes entières Temps exécution : 31.000000s
+2026-12-23 11:41:48 - 10000 * 10000 pixels - Méthode utilisée : 16 thread sur portion de colonnes entières Temps exécution : 32.000000s

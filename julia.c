@@ -48,9 +48,9 @@ void write_image_ppm(pixel *pixels) {
     for (int line = 0; line < taille; ++line) {
         for (int col = 0; col < taille; ++col) {
             fprintf(fptr, "%d %d %d\n",
-                pixels[line + (col * taille)].R,
-                pixels[line + (col * taille)].G,
-                pixels[line + (col * taille)].B);
+                pixels[col + (line * taille)].R,
+                pixels[col + (line * taille)].G,
+                pixels[col + (line * taille)].B);
         }
     }
 
@@ -66,7 +66,7 @@ pixel *julia_ite() {
             double x = xmin + (double)col*(xmax-xmin)/taille;
             double y = ymax - (double)line*(ymax-ymin)/taille;
 
-            which_pixel = col + (line * taille);
+            which_pixel = line + (col * taille);
 
             while ((i<=iterationmax) && ((x*x + y*y)<=4)) {
                 double temp = x*x - y*y + a;
@@ -100,7 +100,7 @@ void *thread_work_line(void *th_struct) {
             double x = xmin + (double)col*(xmax-xmin)/taille;
             double y = ymax - (double)(line + th_st->start)*(ymax-ymin)/taille;
 
-            which_pixel = col + (line * taille);
+            which_pixel = line + (col * taille);
 
             while ((i<=iterationmax) && ((x*x + y*y)<=4)) {
                 double temp = x*x - y*y + a;
@@ -138,7 +138,7 @@ void *thread_work_col(void *th_struct) {
             double x = xmin + (double)col*(xmax-xmin)/taille;
             double y = ymax - (double)line*(ymax-ymin)/taille;
 
-            which_pixel = col + (line * taille);
+            which_pixel = line + (col * taille);
 
             while ((i<=iterationmax) && ((x*x + y*y)<=4)) {
                 double temp = x*x - y*y + a;
